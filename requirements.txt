@@ -1,0 +1,9 @@
+torch
+torchvision
+transformers
+ultralytics
+numpy
+pillow
+matplotlib
+scipy
+tqdm
