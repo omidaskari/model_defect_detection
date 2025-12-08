@@ -1,8 +1,13 @@
-# =======================================
-# Micro hybrid
-# YOLOv8 (Stage 1) + FPN+Transformer (SegFormer-B0) (Stage 2)
-# =======================================
-
+"""
+Micro hybrid pipeline: YOLOv8n (detection) + frequency-aware SegFormer-B0 (segmentation)
+Expected dataset location (by default):
+    ./MicroDefects/train
+    ./MicroDefects/train-mask
+    ./MicroDefects/val
+    ./MicroDefects/val-mask
+Run:
+    python src/training/train_micro_hybrid.py
+"""
 import os
 import time
 import shutil
@@ -18,13 +23,9 @@ from torch.utils.data import Dataset, DataLoader
 import torch.nn.functional as F
 from torchvision.transforms import functional as VF
 
-# YOLO / transformers
-!pip install -q ultralytics transformers
 
 from ultralytics import YOLO
 from transformers import SegformerForSemanticSegmentation
-
-from google.colab import files
 
 # -------------------------
 # config
@@ -35,12 +36,12 @@ print("Device:", device)
 pipeline_start_time = time.time()
 
 # experiment / dataset config for metrics + naming
-BASE_MICRO = "/content/MicroDefects"
+BASE_MICRO = "./MicroDefects"
 DATASET_ROOT = BASE_MICRO
 DEFECT_SUBFOLDER = ""           # no subset folder in this micro pipeline
 SEG_RUN_NAME = "fpn_mitb0_freq_micro"
 
-CHECKPOINT_DIR = "/content/checkpoints"
+CHECKPOINT_DIR = "./checkpoints"
 os.makedirs(CHECKPOINT_DIR, exist_ok=True)
 
 DATASET_NAME = os.path.basename(DATASET_ROOT.rstrip("/"))
@@ -70,7 +71,7 @@ print("Val masks   :", len(os.listdir(VAL_MASK_DIR)))
 # 1)  YOLO dataset
 # ============================================================
 
-YOLO_ROOT = "/content/micro_yolo"
+YOLO_ROOT = "./micro_yolo"
 if os.path.exists(YOLO_ROOT):
     shutil.rmtree(YOLO_ROOT)
 
@@ -832,16 +833,19 @@ val_pred_mask_dir, val_pred_vis_dir = save_predictions_for_dataset(
 )
 
 
-def zip_and_download(folder, zip_base_name):
+def zip_predictions(folder, zip_base_name):
+    """
+    Create a .zip archive of `folder` with base name `zip_base_name`
+    and print where it was written.
+    """
     zip_path = shutil.make_archive(zip_base_name, 'zip', folder)
-    print("Created zip:", zip_path)
-    files.download(zip_path)
+    print(f"Created zip archive: {zip_path}")
+    return zip_path
 
-zip_and_download(train_pred_mask_dir, f"/content/{RUN_PREFIX}_preds_train")
-zip_and_download(train_pred_vis_dir,  f"/content/{RUN_PREFIX}_preds_train_vis")
-zip_and_download(val_pred_mask_dir,   f"/content/{RUN_PREFIX}_preds_val")
-zip_and_download(val_pred_vis_dir,    f"/content/{RUN_PREFIX}_preds_val_vis")
-
+zip_predictions(train_pred_mask_dir, f"./{RUN_PREFIX}_preds_train")
+zip_predictions(train_pred_vis_dir,  f"./{RUN_PREFIX}_preds_train_vis")
+zip_predictions(val_pred_mask_dir,   f"./{RUN_PREFIX}_preds_val")
+zip_predictions(val_pred_vis_dir,    f"./{RUN_PREFIX}_preds_val_vis")
 # ============================================================
 # 10) runtime summary
 # ============================================================
